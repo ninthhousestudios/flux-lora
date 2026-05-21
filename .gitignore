@@ -1,0 +1,33 @@
+# Ignore everything by default
+*
+
+# Track repo scaffolding
+!.gitignore
+!README.md
+!CLAUDE.md
+
+# Track docs/
+!docs/
+!docs/**
+
+# Track inference/ scripts and config
+!inference/
+!inference/*.py
+!inference/*.sh
+!inference/*.toml
+!inference/*.lock
+!inference/CLAUDE.md
+!inference/.agents/
+!inference/.agents/.gitignore
+
+# Exclude prompt files, old scripts, and venv from inference/
+inference/old/
+inference/.venv/
+
+# Track training/
+!training/
+!training/**
+
+# Python
+__pycache__/
+*.pyc
