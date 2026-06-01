@@ -19,6 +19,7 @@
 !inference/CLAUDE.md
 !inference/.agents/
 !inference/.agents/.gitignore
+!runpod-rsync.py
 
 # Exclude prompt files, old scripts, and venv from inference/
 inference/old/

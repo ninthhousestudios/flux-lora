@@ -58,3 +58,20 @@ See `training/README.md` for GPU cost estimates and full instructions.
 ## LoRA injection
 
 Standard diffusers `load_lora_weights()` does not work with ai-toolkit-trained Flux LoRAs (loads without error but has no visible effect). These scripts use manual in-place weight injection instead — see `inference/run_inference.py:apply_lora_inplace()`.
+
+## rsync to and from pod
+
+install rsync on pod:
+`apt-get update && apt-get install -y rsync`
+
+rsync upload/download from local machine:
+
+`--ssh`: ssh command that was used to ssh to pod
+
+runpod-rsync.py \
+    --ssh 'ssh root@154.54.102.48 -p 19654 -i ~/.ssh/id_ed25519' \
+    --download /workspace/output/ ./output/
+
+runpod-rsync.py \
+    --ssh 'ssh root@154.54.102.48 -p 19654 -i ~/.ssh/id_ed25519' \
+    --upload ./nhsvedic_style_lora.safetensors /workspace/lora/

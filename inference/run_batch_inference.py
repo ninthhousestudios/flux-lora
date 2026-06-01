@@ -37,7 +37,7 @@ from run_inference import (
     HF_LORA_REPO,
 )
 
-PREVIEW_WIDTH = 1024
+PREVIEW_WIDTH = 1792 
 PREVIEW_HEIGHT = 1024
 BASE_SEED = random.randrange(1,1000)
 DEFAULT_OUTPUT = "/workspace/output"
