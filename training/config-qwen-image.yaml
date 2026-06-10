@@ -1,0 +1,81 @@
+---
+# NHS Style LoRA Training Config — Qwen-Image 2.0 (ai-toolkit)
+# Compare against Flux1Dev nhsvedic LoRA. Same dataset, same trigger word.
+#
+# GPU: RTX 4090 / L40S (24GB+ VRAM required)
+# Estimated time: ~2-3 hours (3000 steps)
+#
+# NOTE: At 24GB VRAM, ai-toolkit caches text embeddings to disk and trigger
+# word injection during training may be disabled. Ensure captions include
+# the trigger word explicitly in the .txt files.
+#
+# Verify ai-toolkit model config against current docs — the model type
+# detection may require additional flags beyond what's shown here.
+#
+# Usage:
+#   python run.py config-qwen-image.yaml
+
+job: extension
+config:
+  name: "nhsvedic_qwen_image"
+  process:
+    - type: 'sd_trainer'
+      training_folder: "output"
+      device: cuda:0
+      trigger_word: "nhsvedic"
+      network:
+        type: "lora"
+        linear: 32
+        linear_alpha: 16
+      save:
+        dtype: float16
+        save_every: 250
+        max_step_saves_to_keep: 9
+        push_to_hub: false
+      datasets:
+        - folder_path: "/workspace/dataset"
+          caption_ext: "txt"
+          caption_dropout_rate: 0.1
+          shuffle_tokens: false
+          cache_latents_to_disk: true
+          resolution: [ 512, 768, 1024 ]
+          default_caption: "nhsvedic"
+      train:
+        batch_size: 1
+        steps: 3000
+        gradient_accumulation_steps: 2
+        train_unet: true
+        train_text_encoder: false
+        gradient_checkpointing: true
+        noise_scheduler: "flowmatch"
+        optimizer: "adamw8bit"
+        lr: 1e-4
+        lr_scheduler: constant_with_warmup
+        lr_warmup_steps: 200
+        weight_decay: 0.0001
+        max_grad_norm: 1.0
+        ema_config:
+          use_ema: true
+          ema_decay: 0.99
+        dtype: bf16
+      model:
+        name_or_path: "Qwen/Qwen-Image"
+        quantize: false
+      sample:
+        sampler: "flowmatch"
+        sample_every: 250
+        width: 1024
+        height: 1024
+        prompts:
+          - "nhsvedic, a crescent moon hanging above ancient temple ruins with planets visible in the sky"
+          - "nhsvedic, a lone figure standing at the edge of a cliff overlooking a sea of stars and nebulae"
+          - "nhsvedic, a circular mandala of sacred geometry floating in deep space with a bright star at its center"
+          - "nhsvedic, a golden-skinned deity seated on a lotus throne with a radiant solar halo behind, deep black background"
+        neg: ""
+        seed: 42
+        walk_seed: true
+        guidance_scale: 4.0
+        sample_steps: 30
+meta:
+  name: "nhsvedic_qwen_image"
+  version: '1.0'

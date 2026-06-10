@@ -1,0 +1,78 @@
+---
+# NHS Style LoRA Training Config — FLUX.2-Klein-9B (ai-toolkit)
+# Compare against Flux1Dev nhsvedic LoRA. Same dataset, same trigger word.
+#
+# GPU: RTX 4090 / L40S (24GB VRAM) or A100
+# Estimated time: ~1-1.5 hours (3000 steps on A100)
+#
+# Train on the -base- checkpoint (pre-distillation). LoRAs trained on -base-
+# must be applied to -base- for inference, not the distilled Klein variant.
+#
+# Usage:
+#   python run.py config-flux2-klein.yaml
+
+job: extension
+config:
+  name: "nhsvedic_flux2_klein"
+  process:
+    - type: 'sd_trainer'
+      training_folder: "output"
+      device: cuda:0
+      trigger_word: "nhsvedic"
+      network:
+        type: "lora"
+        linear: 32
+        linear_alpha: 16
+      save:
+        dtype: float16
+        save_every: 250
+        max_step_saves_to_keep: 9
+        push_to_hub: false
+      datasets:
+        - folder_path: "/workspace/dataset"
+          caption_ext: "txt"
+          caption_dropout_rate: 0.1
+          shuffle_tokens: false
+          cache_latents_to_disk: true
+          resolution: [ 512, 768, 1024 ]
+          default_caption: "nhsvedic"
+      train:
+        batch_size: 1
+        steps: 3000
+        gradient_accumulation_steps: 2
+        train_unet: true
+        train_text_encoder: false
+        gradient_checkpointing: true
+        noise_scheduler: "flowmatch"
+        optimizer: "adamw8bit"
+        lr: 1e-4
+        lr_scheduler: constant_with_warmup
+        lr_warmup_steps: 200
+        weight_decay: 0.0001
+        max_grad_norm: 1.0
+        ema_config:
+          use_ema: true
+          ema_decay: 0.99
+        dtype: bf16
+      model:
+        name_or_path: "black-forest-labs/FLUX.2-klein-base-9B"
+        is_flux: true
+        quantize: false
+      sample:
+        sampler: "flowmatch"
+        sample_every: 250
+        width: 1024
+        height: 1024
+        prompts:
+          - "nhsvedic, a crescent moon hanging above ancient temple ruins with planets visible in the sky"
+          - "nhsvedic, a lone figure standing at the edge of a cliff overlooking a sea of stars and nebulae"
+          - "nhsvedic, a circular mandala of sacred geometry floating in deep space with a bright star at its center"
+          - "nhsvedic, a golden-skinned deity seated on a lotus throne with a radiant solar halo behind, deep black background"
+        neg: ""
+        seed: 42
+        walk_seed: true
+        guidance_scale: 2.5
+        sample_steps: 30
+meta:
+  name: "nhsvedic_flux2_klein"
+  version: '1.0'

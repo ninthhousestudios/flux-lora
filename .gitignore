@@ -21,6 +21,14 @@
 !inference/.agents/.gitignore
 !runpod-rsync.py
 
+# Track inference-flux2/ and inference-qwen/ (experimental)
+!inference-flux2/
+!inference-flux2/*.py
+!inference-flux2/*.toml
+!inference-qwen/
+!inference-qwen/*.py
+!inference-qwen/*.toml
+
 # Exclude prompt files, old scripts, and venv from inference/
 inference/old/
 inference/.venv/
