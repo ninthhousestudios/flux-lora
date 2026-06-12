@@ -21,8 +21,8 @@ config:
       trigger_word: "nhsvedic"
       network:
         type: "lora"
-        linear: 32
-        linear_alpha: 16
+        linear: 32 
+        linear_alpha: 32
       save:
         dtype: float16
         save_every: 250
@@ -38,7 +38,7 @@ config:
           default_caption: "nhsvedic"
       train:
         batch_size: 1
-        steps: 3000
+        steps: 4000
         gradient_accumulation_steps: 2
         train_unet: true
         train_text_encoder: false
@@ -55,8 +55,8 @@ config:
           ema_decay: 0.99
         dtype: bf16
       model:
-        name_or_path: "black-forest-labs/FLUX.2-klein-base-9B"
-        is_flux: true
+        name_or_path: "/workspace/models/flux2-klein-base"
+        arch: "flux2_klein_9b"
         quantize: false
       sample:
         sampler: "flowmatch"
@@ -66,11 +66,11 @@ config:
         prompts:
           - "nhsvedic, a crescent moon hanging above ancient temple ruins with planets visible in the sky"
           - "nhsvedic, a lone figure standing at the edge of a cliff overlooking a sea of stars and nebulae"
-          - "nhsvedic, a circular mandala of sacred geometry floating in deep space with a bright star at its center"
-          - "nhsvedic, a golden-skinned deity seated on a lotus throne with a radiant solar halo behind, deep black background"
+          - "nhsvedic, a radiant woman standing beside her own dark silhouette that has peeled away and become a separate living figure"
+          - "nhsvedic, a rakshasa whose roar transforms mid-air from ugly dissonant vibrations into beautiful harmonic waves of Om"
         neg: ""
         seed: 42
-        walk_seed: true
+        walk_seed: false
         guidance_scale: 2.5
         sample_steps: 30
 meta:

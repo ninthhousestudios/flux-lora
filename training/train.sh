@@ -9,6 +9,13 @@ set -e
 
 echo "=== NHS LoRA Training ==="
 
+export HF_HOME="${HF_HOME:-/workspace/.cache/huggingface}"
+export HF_HUB_CACHE="${HF_HUB_CACHE:-$HF_HOME/hub}"
+export HF_XET_CACHE="${HF_XET_CACHE:-$HF_HOME/xet}"
+export HF_HUB_DISABLE_XET="${HF_HUB_DISABLE_XET:-1}"
+export HF_HUB_DOWNLOAD_TIMEOUT="${HF_HUB_DOWNLOAD_TIMEOUT:-60}"
+unset HF_HUB_ENABLE_HF_TRANSFER
+
 # Verify dataset
 IMG_COUNT=$(ls /workspace/dataset/*.png 2>/dev/null | wc -l)
 TXT_COUNT=$(ls /workspace/dataset/*.txt 2>/dev/null | wc -l)
@@ -32,6 +39,39 @@ if [ "$IMG_COUNT" -ne "$TXT_COUNT" ]; then
 fi
 
 # Run training
+MODEL_PATH=$(python - <<'PY'
+import yaml
+
+with open("/workspace/config.yaml", "r") as f:
+    config = yaml.safe_load(f)
+
+print(config["config"]["process"][0]["model"]["name_or_path"])
+PY
+)
+
+if [[ "$MODEL_PATH" == /workspace/* && ! -e "$MODEL_PATH" ]]; then
+    echo "ERROR: Config model path does not exist:"
+    echo "  $MODEL_PATH"
+    echo ""
+    echo "Expected FLUX.2-Klein model directory or checkpoint:"
+    echo "  /workspace/models/flux2-klein-base"
+    echo "  /workspace/models/flux2-klein-base/flux-2-klein-base-9b.safetensors"
+    echo ""
+    echo "Run setup-flux2.sh or download the model files before training."
+    exit 1
+fi
+
+if [[ -d "$MODEL_PATH" && ! -f "$MODEL_PATH/flux-2-klein-base-9b.safetensors" ]]; then
+    echo "ERROR: FLUX.2-Klein model directory is incomplete:"
+    echo "  $MODEL_PATH"
+    echo ""
+    echo "Missing:"
+    echo "  $MODEL_PATH/flux-2-klein-base-9b.safetensors"
+    echo ""
+    echo "Download the single-file checkpoint or set name_or_path directly to it."
+    exit 1
+fi
+
 cd /workspace/ai-toolkit
 echo ""
 echo "Starting training... (estimated 2-2.5 hours on A100 80GB)"
