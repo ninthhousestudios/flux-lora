@@ -7,11 +7,12 @@ dependencies = [
     "torch>=2.6.0,<2.8.0",
     "diffusers>=0.38.0,<0.42.0",
     "transformers>=4.49.0,<4.55.0",
-    "accelerate>=0.36.0,<0.42.0",
+    "accelerate>=0.36.0,<2.0.0",
     "safetensors>=0.4.0",
     "sentencepiece>=0.2.0",
     "protobuf>=4.25.0",
     "huggingface-hub>=0.25.0",
+    "peft>=0.13.1",
 ]
 
 [[tool.uv.index]]
