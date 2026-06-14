@@ -1,0 +1,86 @@
+---
+# NHS nhsvedic LoRA v2 — Flux1Dev, retrained for 1200x1536 oracle card resolution
+#
+# Changes from v1:
+#   - Resolution list includes 1536 (target inference scale)
+#   - Dataset includes 4:5 aspect ratio crops alongside originals
+#   - Sample images rendered at 1200x1536 to monitor target-res quality
+#
+# GPU: A100 SXM 80GB (~$2/hr on RunPod)
+# Estimated time: ~2-2.5 hours (4000 steps)
+#
+# Best checkpoint was 2750-3000 steps on v1. Monitor samples and pick accordingly.
+#
+# Usage:
+#   cd /workspace/ai-toolkit
+#   python run.py /workspace/config.yaml
+#
+# Pod setup:
+#   1. Upload datasets/nhsvedic-v2/ to /workspace/dataset/
+#   2. Copy this file to /workspace/config.yaml
+
+job: extension
+config:
+  name: "nhsvedic_v2"
+  process:
+    - type: 'sd_trainer'
+      training_folder: "output"
+      device: cuda:0
+      trigger_word: "nhsvedic"
+      network:
+        type: "lora"
+        linear: 32
+        linear_alpha: 32
+      save:
+        dtype: float16
+        save_every: 250
+        max_step_saves_to_keep: 9
+        push_to_hub: false
+      datasets:
+        - folder_path: "/workspace/dataset"
+          caption_ext: "txt"
+          caption_dropout_rate: 0.1
+          shuffle_tokens: false
+          cache_latents_to_disk: true
+          resolution: [ 768, 1024, 1536 ]
+          default_caption: "nhsvedic"
+      train:
+        batch_size: 1
+        steps: 6000
+        gradient_accumulation_steps: 2
+        train_unet: true
+        train_text_encoder: false
+        gradient_checkpointing: true
+        noise_scheduler: "flowmatch"
+        optimizer: "adamw8bit"
+        lr: 1e-4
+        lr_scheduler: constant_with_warmup
+        lr_warmup_steps: 200
+        weight_decay: 0.0001
+        max_grad_norm: 1.0
+        ema_config:
+          use_ema: true
+          ema_decay: 0.99
+        dtype: bf16
+      model:
+        name_or_path: "black-forest-labs/FLUX.1-dev"
+        is_flux: true
+        quantize: false
+      sample:
+        sampler: "flowmatch"
+        sample_every: 250
+        width: 1200
+        height: 1536
+        prompts:
+          - "nhsvedic, a crescent moon hanging above ancient temple ruins with planets visible in the sky"
+          - "nhsvedic, a golden-skinned deity seated on a lotus throne with a radiant solar halo behind, deep black background"
+          - "nhsvedic, a lone figure standing at the edge of a cliff overlooking a sea of stars and nebulae"
+          - "nhsvedic, three elephants silhouetted beneath an eclipsed sun with crimson energy radiating outward"
+        neg: ""
+        seed: 42
+        walk_seed: false
+        guidance_scale: 3.5
+        sample_steps: 25
+meta:
+  name: "nhsvedic_v2"
+  version: '2.0'
