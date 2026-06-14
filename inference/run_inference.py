@@ -23,6 +23,7 @@ import os
 import re
 import sys
 import torch
+import random
 from pathlib import Path
 from safetensors.torch import load_file
 from diffusers import FluxPipeline
@@ -32,7 +33,7 @@ STEPS = 28
 GUIDANCE = 3.5
 WIDTH = 768
 HEIGHT = 1344
-BASE_SEED = 137 
+BASE_SEED = random.randrange(1, 1000)
 
 HF_LORA_REPO = "prometheus-en-croute/nhsvedic_lora"
 DEFAULT_LORA_DIR = "/workspace/lora"
@@ -54,7 +55,9 @@ def resolve_lora(lora_arg: str | None) -> str:
 
     # Check if already downloaded
     os.makedirs(DEFAULT_LORA_DIR, exist_ok=True)
-    existing = glob.glob(os.path.join(DEFAULT_LORA_DIR, "**", "*.safetensors"), recursive=True)
+    existing = glob.glob(
+        os.path.join(DEFAULT_LORA_DIR, "**", "*.safetensors"), recursive=True
+    )
     if existing:
         path = existing[0]
         print(f"Found cached LoRA: {path}", flush=True)
@@ -100,7 +103,9 @@ def apply_lora_inplace(pipe, lora_path: str, scale: float) -> int:
     for a_key in sorted(k for k in lora_sd if "lora_A" in k):
         b_key = a_key.replace("lora_A", "lora_B")
         # Strip "transformer." prefix — LoRA keys include it but pipeline params don't
-        param_name = a_key.replace("transformer.", "", 1).replace(".lora_A.weight", ".weight")
+        param_name = a_key.replace("transformer.", "", 1).replace(
+            ".lora_A.weight", ".weight"
+        )
         param = params.get(param_name)
         if param is None:
             continue
@@ -123,15 +128,17 @@ def parse_json_manifest(path: str) -> list[dict]:
 
     entries = []
     for filename, meta in manifest.items():
-        entries.append({
-            "id": filename.replace(".png", ""),
-            "prompt": meta["prompt"],
-            "seed": meta["seed"],
-            "width": meta.get("width", WIDTH),
-            "height": meta.get("height", HEIGHT),
-            "steps": meta.get("steps", STEPS),
-            "guidance": meta.get("guidance", GUIDANCE),
-        })
+        entries.append(
+            {
+                "id": filename.replace(".png", ""),
+                "prompt": meta["prompt"],
+                "seed": meta["seed"],
+                "width": meta.get("width", WIDTH),
+                "height": meta.get("height", HEIGHT),
+                "steps": meta.get("steps", STEPS),
+                "guidance": meta.get("guidance", GUIDANCE),
+            }
+        )
     return entries
 
 
@@ -162,10 +169,12 @@ def parse_prompts(path: str) -> list[dict]:
         re.DOTALL,
     )
     for m in pattern1.finditer(text):
-        entries.append({
-            "id": m.group(1),
-            "prompt": m.group(2).strip(),
-        })
+        entries.append(
+            {
+                "id": m.group(1),
+                "prompt": m.group(2).strip(),
+            }
+        )
 
     # Format 3: bare prompt under ### header (no checkbox, no **Prompt:** label)
     # Runs alongside format 1 to catch entries like the tithi redos
@@ -176,10 +185,12 @@ def parse_prompts(path: str) -> list[dict]:
     for m in pattern3.finditer(text):
         prompt_text = m.group(2).strip()
         if prompt_text:
-            entries.append({
-                "id": m.group(1),
-                "prompt": prompt_text,
-            })
+            entries.append(
+                {
+                    "id": m.group(1),
+                    "prompt": prompt_text,
+                }
+            )
 
     if entries:
         return entries
@@ -198,10 +209,12 @@ def parse_prompts(path: str) -> list[dict]:
         for j, m in enumerate(prompt_pattern.finditer(content), 1):
             prompt_text = m.group(1).strip()
             if prompt_text:
-                entries.append({
-                    "id": f"{section_id}-{j}",
-                    "prompt": prompt_text,
-                })
+                entries.append(
+                    {
+                        "id": f"{section_id}-{j}",
+                        "prompt": prompt_text,
+                    }
+                )
 
     return entries
 
@@ -211,44 +224,44 @@ def main():
         description="Generate images with nhsvedic LoRA on Flux1Dev"
     )
     parser.add_argument(
-        "-i", "--input", required=True,
-        help="Input prompt file (markdown)"
+        "-i", "--input", required=True, help="Input prompt file (markdown)"
     )
     parser.add_argument(
-        "--lora", default=None,
-        help="Path to LoRA safetensors file (omit for bare Flux1Dev)"
+        "--lora",
+        default=None,
+        help="Path to LoRA safetensors file (omit for bare Flux1Dev)",
     )
     parser.add_argument(
-        "--scale", type=float, default=1.5,
-        help="LoRA scale factor (default: 1.5)"
+        "--scale", type=float, default=1.5, help="LoRA scale factor (default: 1.5)"
     )
     parser.add_argument(
-        "--batch", type=int, default=1,
-        help="Images per prompt with different seeds (default: 1)"
+        "--batch",
+        type=int,
+        default=1,
+        help="Images per prompt with different seeds (default: 1)",
     )
     parser.add_argument(
-        "--limit", type=int, default=0,
-        help="Max prompts to process, 0=all (default: 0)"
+        "--limit",
+        type=int,
+        default=0,
+        help="Max prompts to process, 0=all (default: 0)",
     )
     parser.add_argument(
-        "--output", default=DEFAULT_OUTPUT,
-        help=f"Output directory (default: {DEFAULT_OUTPUT})"
+        "--output",
+        default=DEFAULT_OUTPUT,
+        help=f"Output directory (default: {DEFAULT_OUTPUT})",
     )
     parser.add_argument(
-        "--width", type=int, default=WIDTH,
-        help=f"Image width (default: {WIDTH})"
+        "--width", type=int, default=WIDTH, help=f"Image width (default: {WIDTH})"
     )
     parser.add_argument(
-        "--height", type=int, default=HEIGHT,
-        help=f"Image height (default: {HEIGHT})"
+        "--height", type=int, default=HEIGHT, help=f"Image height (default: {HEIGHT})"
     )
     parser.add_argument(
-        "--steps", type=int, default=STEPS,
-        help=f"Inference steps (default: {STEPS})"
+        "--steps", type=int, default=STEPS, help=f"Inference steps (default: {STEPS})"
     )
     parser.add_argument(
-        "--seed", type=int, default=BASE_SEED,
-        help=f"Base seed (default: {BASE_SEED})"
+        "--seed", type=int, default=BASE_SEED, help=f"Base seed (default: {BASE_SEED})"
     )
     args = parser.parse_args()
 
@@ -270,7 +283,7 @@ def main():
         sys.exit(1)
 
     if args.limit > 0:
-        entries = entries[:args.limit]
+        entries = entries[: args.limit]
 
     # Create output dir named after input file and scale
     input_stem = Path(args.input).stem
@@ -300,7 +313,7 @@ def main():
         pending = []
         for e in entries:
             all_exist = all(
-                image_exists(run_dir, f"{e['id']}_{j+1}.png")
+                image_exists(run_dir, f"{e['id']}_{j + 1}.png")
                 for j in range(args.batch)
             )
             if not all_exist:
@@ -323,7 +336,10 @@ def main():
         print(f"Size: {args.width}x{args.height}, Steps: {args.steps}", flush=True)
     else:
         sample = pending[0]
-        print(f"Size: {sample.get('width', args.width)}x{sample.get('height', args.height)} (per-entry), Steps: {sample.get('steps', args.steps)}", flush=True)
+        print(
+            f"Size: {sample.get('width', args.width)}x{sample.get('height', args.height)} (per-entry), Steps: {sample.get('steps', args.steps)}",
+            flush=True,
+        )
     print(flush=True)
 
     # Load pipeline
@@ -345,11 +361,15 @@ def main():
     image_count = 0
     folder_num = 1
     # Count existing images to resume into the right subfolder
-    existing_count = sum(
-        len([f for f in os.listdir(os.path.join(run_dir, d)) if f.endswith(".png")])
-        for d in os.listdir(run_dir)
-        if os.path.isdir(os.path.join(run_dir, d))
-    ) if os.path.exists(run_dir) else 0
+    existing_count = (
+        sum(
+            len([f for f in os.listdir(os.path.join(run_dir, d)) if f.endswith(".png")])
+            for d in os.listdir(run_dir)
+            if os.path.isdir(os.path.join(run_dir, d))
+        )
+        if os.path.exists(run_dir)
+        else 0
+    )
     folder_num = (existing_count // 100) + 1
     image_count = existing_count % 100
 
@@ -359,7 +379,7 @@ def main():
     for i, entry in enumerate(pending):
         entry_id = entry["id"]
         prompt = entry["prompt"]
-        print(f"[{i+1}/{len(pending)}] {entry_id}", flush=True)
+        print(f"[{i + 1}/{len(pending)}] {entry_id}", flush=True)
         print(f"  {prompt[:80]}...", flush=True)
 
         if is_json:
@@ -391,17 +411,19 @@ def main():
             out_path = os.path.join(current_folder, f"{entry_id}.png")
             image.save(out_path)
             image_count += 1
-            print(f"  saved → batch-{folder_num:02d}/ (seed={seed}, {w}x{h})", flush=True)
+            print(
+                f"  saved → batch-{folder_num:02d}/ (seed={seed}, {w}x{h})", flush=True
+            )
         else:
             # Markdown mode: batch with computed seeds
             for j in range(args.batch):
                 already_exists = any(
-                    os.path.exists(os.path.join(run_dir, d, f"{entry_id}_{j+1}.png"))
+                    os.path.exists(os.path.join(run_dir, d, f"{entry_id}_{j + 1}.png"))
                     for d in os.listdir(run_dir)
                     if os.path.isdir(os.path.join(run_dir, d))
                 )
                 if already_exists:
-                    print(f"  {j+1}/{args.batch} — skipping (exists)", flush=True)
+                    print(f"  {j + 1}/{args.batch} — skipping (exists)", flush=True)
                     continue
 
                 if image_count >= 100:
@@ -423,10 +445,13 @@ def main():
                     generator=generator,
                 ).images[0]
 
-                out_path = os.path.join(current_folder, f"{entry_id}_{j+1}.png")
+                out_path = os.path.join(current_folder, f"{entry_id}_{j + 1}.png")
                 image.save(out_path)
                 image_count += 1
-                print(f"  {j+1}/{args.batch} saved → batch-{folder_num:02d}/ (seed={seed})", flush=True)
+                print(
+                    f"  {j + 1}/{args.batch} saved → batch-{folder_num:02d}/ (seed={seed})",
+                    flush=True,
+                )
 
     print(f"\nDone! {total_images} images saved to {run_dir}/batch-*/", flush=True)
 

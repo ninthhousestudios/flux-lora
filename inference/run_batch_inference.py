@@ -37,9 +37,9 @@ from run_inference import (
     HF_LORA_REPO,
 )
 
-PREVIEW_WIDTH = 1792 
-PREVIEW_HEIGHT = 1024
-BASE_SEED = random.randrange(1,1000)
+PREVIEW_WIDTH = 1200
+PREVIEW_HEIGHT = 1536
+BASE_SEED = random.randrange(1, 1000)
 DEFAULT_OUTPUT = "/workspace/output"
 
 
@@ -48,52 +48,62 @@ def main():
         description="Batch preview generation on Flux1Dev (optional LoRA)"
     )
     parser.add_argument(
-        "-i", "--input", required=True,
-        help="Input prompt file (markdown)"
+        "-i", "--input", required=True, help="Input prompt file (markdown)"
     )
     parser.add_argument(
-        "--lora", required=False,
-        help="Path to primary nhsvedic LoRA safetensors file"
+        "--lora", required=False, help="Path to primary nhsvedic LoRA safetensors file"
     )
     parser.add_argument(
-        "--scale", type=float, default=2.0,
-        help="Primary LoRA scale factor (default: 2.0)"
+        "--scale",
+        type=float,
+        default=2.0,
+        help="Primary LoRA scale factor (default: 2.0)",
     )
     parser.add_argument(
-        "--lora2", default=None,
-        help="Path to second LoRA safetensors file (e.g. ammadevi)"
+        "--lora2",
+        default=None,
+        help="Path to second LoRA safetensors file (e.g. ammadevi)",
     )
     parser.add_argument(
-        "--scale2", type=float, default=1.0,
-        help="Second LoRA scale factor (default: 1.0)"
+        "--scale2",
+        type=float,
+        default=1.0,
+        help="Second LoRA scale factor (default: 1.0)",
     )
     parser.add_argument(
-        "--batch", type=int, default=4,
-        help="Images per prompt, generated in one GPU pass (default: 4)"
+        "--batch",
+        type=int,
+        default=4,
+        help="Images per prompt, generated in one GPU pass (default: 4)",
     )
     parser.add_argument(
-        "--limit", type=int, default=0,
-        help="Max prompts to process, 0=all (default: 0)"
+        "--limit",
+        type=int,
+        default=0,
+        help="Max prompts to process, 0=all (default: 0)",
     )
     parser.add_argument(
-        "--output", default=DEFAULT_OUTPUT,
-        help=f"Output directory (default: {DEFAULT_OUTPUT})"
+        "--output",
+        default=DEFAULT_OUTPUT,
+        help=f"Output directory (default: {DEFAULT_OUTPUT})",
     )
     parser.add_argument(
-        "--width", type=int, default=PREVIEW_WIDTH,
-        help=f"Image width (default: {PREVIEW_WIDTH})"
+        "--width",
+        type=int,
+        default=PREVIEW_WIDTH,
+        help=f"Image width (default: {PREVIEW_WIDTH})",
     )
     parser.add_argument(
-        "--height", type=int, default=PREVIEW_HEIGHT,
-        help=f"Image height (default: {PREVIEW_HEIGHT})"
+        "--height",
+        type=int,
+        default=PREVIEW_HEIGHT,
+        help=f"Image height (default: {PREVIEW_HEIGHT})",
     )
     parser.add_argument(
-        "--steps", type=int, default=STEPS,
-        help=f"Inference steps (default: {STEPS})"
+        "--steps", type=int, default=STEPS, help=f"Inference steps (default: {STEPS})"
     )
     parser.add_argument(
-        "--seed", type=int, default=BASE_SEED,
-        help=f"Base seed (default: {BASE_SEED})"
+        "--seed", type=int, default=BASE_SEED, help=f"Base seed (default: {BASE_SEED})"
     )
     args = parser.parse_args()
 
@@ -114,13 +124,15 @@ def main():
         sys.exit(1)
 
     if args.limit > 0:
-        entries = entries[:args.limit]
+        entries = entries[: args.limit]
 
     # Output dir — includes LoRA name(s) so different checkpoints don't collide
     input_stem = Path(args.input).stem
     if lora_path:
         lora_stem = Path(lora_path).stem
-        dir_name = f"batch_{input_stem}_s{args.scale}_{args.width}x{args.height}_{lora_stem}"
+        dir_name = (
+            f"batch_{input_stem}_s{args.scale}_{args.width}x{args.height}_{lora_stem}"
+        )
     else:
         dir_name = f"batch_{input_stem}_{args.width}x{args.height}"
     if lora2_path:
@@ -141,8 +153,7 @@ def main():
     pending = []
     for entry in entries:
         seeds = [
-            args.seed + hash(entry["id"]) % 10000 + j * 1000
-            for j in range(args.batch)
+            args.seed + hash(entry["id"]) % 10000 + j * 1000 for j in range(args.batch)
         ]
         filenames = [f"{entry['id']}_seed{s}.png" for s in seeds]
         if all(os.path.exists(os.path.join(run_dir, fn)) for fn in filenames):
@@ -195,14 +206,12 @@ def main():
         filenames = item["filenames"]
         prompt = entry["prompt"]
 
-        print(f"[{i+1}/{len(pending)}] {entry['id']}", flush=True)
+        print(f"[{i + 1}/{len(pending)}] {entry['id']}", flush=True)
         print(f"  {prompt[:80]}...", flush=True)
 
         # Build batch: same prompt repeated, different generators
         prompts = [prompt] * args.batch
-        generators = [
-            torch.Generator("cuda").manual_seed(s) for s in seeds
-        ]
+        generators = [torch.Generator("cuda").manual_seed(s) for s in seeds]
 
         images = pipe(
             prompts,
@@ -237,7 +246,10 @@ def main():
         with open(manifest_path, "w") as f:
             json.dump(manifest, f, indent=2)
 
-        print(f"  saved {args.batch} images (seeds: {', '.join(str(s) for s in seeds)})", flush=True)
+        print(
+            f"  saved {args.batch} images (seeds: {', '.join(str(s) for s in seeds)})",
+            flush=True,
+        )
 
     print(f"\nDone! {total_images} images saved to {run_dir}/", flush=True)
     print(f"Manifest: {manifest_path}", flush=True)

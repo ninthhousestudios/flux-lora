@@ -69,8 +69,8 @@ config:
         prompts:
           - "nhsvedic, a crescent moon hanging above ancient temple ruins with planets visible in the sky"
           - "nhsvedic, a lone figure standing at the edge of a cliff overlooking a sea of stars and nebulae"
-          - "nhsvedic, a circular mandala of sacred geometry floating in deep space with a bright star at its center"
-          - "nhsvedic, a golden-skinned deity seated on a lotus throne with a radiant solar halo behind, deep black background"
+          - "nhsvedic, a radiant woman standing beside her own dark silhouette that has peeled away and become a separate living figure"
+          - "nhsvedic, a rakshasa whose roar transforms mid-air from ugly dissonant vibrations into beautiful harmonic waves of Om"
         neg: ""
         seed: 42
         walk_seed: true
