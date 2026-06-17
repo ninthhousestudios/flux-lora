@@ -21,6 +21,12 @@
 !inference/.agents/.gitignore
 !runpod-rsync.py
 
+# Track upscale/ scripts and config
+!upscale/
+!upscale/*.py
+!upscale/*.toml
+!upscale/*.lock
+
 # Track inference-flux2/ and inference-qwen/ (experimental)
 !inference-flux2/
 !inference-flux2/*.py
