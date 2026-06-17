@@ -78,7 +78,7 @@ echo "Starting training... (estimated 2-2.5 hours on A100 80GB)"
 echo "Sample images will be saved every 250 steps to output/"
 echo ""
 
-python run.py /workspace/config.yaml
+uv run python run.py /workspace/config.yaml
 
 echo ""
 echo "=== Training Complete ==="

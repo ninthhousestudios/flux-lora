@@ -30,12 +30,28 @@ else
     git submodule update --init --recursive
 fi
 
+pip install uv
+uv venv
+source .venv/bin/activate
 echo "Installing dependencies..."
-pip install -r requirements.txt
+uv pip install -r requirements.txt
 
-# Fix PyTorch version — ai-toolkit + diffusers need PyTorch 2.5+ for enable_gqa support
-echo "Upgrading PyTorch for Flux compatibility..."
-pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cu124
+# Fix PyTorch version — ai-toolkit + diffusers need PyTorch 2.5+ for enable_gqa support.
+# Install the matched torchvision/torchaudio wheels too; ai-toolkit imports torchaudio
+# unconditionally through toolkit.config_modules.
+echo "Upgrading PyTorch stack for Flux compatibility..."
+uv pip install torch==2.5.1 torchvision==0.20.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cu124
+
+echo "Verifying Torch/TorchVision/TorchAudio imports..."
+python - <<'PY'
+import torch
+import torchvision
+import torchaudio
+
+print(f"torch {torch.__version__}")
+print(f"torchvision {torchvision.__version__}")
+print(f"torchaudio {torchaudio.__version__}")
+PY
 
 # Login to HuggingFace (needed for gated Flux Dev model)
 echo ""
